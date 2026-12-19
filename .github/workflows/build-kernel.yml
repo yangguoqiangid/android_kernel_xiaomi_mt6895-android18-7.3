@@ -1,0 +1,79 @@
+name: Build Kernel (xaga)
+
+on:
+  push:
+    branches: [ android18-7.3 ]
+    paths:
+      - '.github/workflows/build-kernel.yml'
+      - 'arch/**'
+      - 'drivers/**'
+      - 'include/**'
+      - 'kernel/**'
+      - 'Kbuild'
+      - 'Makefile'
+      - 'build.config.**'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Install host dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            bc bison flex libssl-dev libelf-dev cpio rsync kmod \
+            dwarves lz4 python3 binutils-aarch64-linux-gnu
+
+      - name: Fetch clang r522817 (clang 18)
+        run: |
+          mkdir -p "$HOME/clang"
+          curl -fSL --retry 3 --retry-delay 5 -o /tmp/clang.tar.gz \
+            "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/llvm-r522817/clang-r522817.tar.gz"
+          tar -xzf /tmp/clang.tar.gz -C "$HOME/clang"
+          rm -f /tmp/clang.tar.gz
+          "$HOME/clang/bin/clang" --version
+
+      - name: Generate merged defconfig
+        run: |
+          export PATH="$HOME/clang/bin:$PATH"
+          export KCONFIG_CONFIG="$GITHUB_WORKSPACE/arch/arm64/configs/xaga_gki_defconfig"
+          scripts/kconfig/merge_config.sh -m -r \
+            arch/arm64/configs/gki_defconfig \
+            arch/arm64/configs/vendor/xiaomi_mt6895.config \
+            arch/arm64/configs/vendor/xaga.config
+          make O=out ARCH=arm64 LLVM=1 xaga_gki_defconfig
+
+      - name: Build kernel
+        run: |
+          export PATH="$HOME/clang/bin:$PATH"
+          make O=out ARCH=arm64 LLVM=1 -j"$(nproc)" \
+            Image.gz \
+            vendor/mediatek/mt6895.dtb \
+            vendor/mediatek/xaga.dtbo \
+            modules
+
+      - name: Collect artifacts
+        run: |
+          mkdir -p artifacts
+          cp -v out/arch/arm64/boot/Image.gz artifacts/ || true
+          find out -name '*.dtb' -exec cp -v {} artifacts/ \; 2>/dev/null || true
+          find out -name '*.dtbo' -exec cp -v {} artifacts/ \; 2>/dev/null || true
+          cp -v out/System.map artifacts/ || true
+          cp -v out/vmlinux artifacts/ || true
+          if find out -name '*.ko' | grep -q .; then
+            find out -name '*.ko' | tar -czf artifacts/modules.tar.gz -T -
+          fi
+          ls -laR artifacts
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: xaga-kernel
+          path: artifacts/
+          retention-days: 14
