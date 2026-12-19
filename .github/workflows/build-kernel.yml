@@ -42,12 +42,13 @@ jobs:
       - name: Generate merged defconfig
         run: |
           export PATH="$HOME/clang/bin:$PATH"
-          export KCONFIG_CONFIG="$GITHUB_WORKSPACE/arch/arm64/configs/xaga_gki_defconfig"
-          scripts/kconfig/merge_config.sh -m -r \
-            arch/arm64/configs/gki_defconfig \
-            arch/arm64/configs/vendor/xiaomi_mt6895.config \
-            arch/arm64/configs/vendor/xaga.config
+          KCONFIG_CONFIG="$GITHUB_WORKSPACE/arch/arm64/configs/xaga_gki_defconfig" \
+            scripts/kconfig/merge_config.sh -m -r \
+              arch/arm64/configs/gki_defconfig \
+              arch/arm64/configs/vendor/xiaomi_mt6895.config \
+              arch/arm64/configs/vendor/xaga.config
           make O=out ARCH=arm64 LLVM=1 xaga_gki_defconfig
+          rm -f arch/arm64/configs/xaga_gki_defconfig
           scripts/config --file out/.config -d DEBUG_INFO_COMPRESSED_ZSTD -e DEBUG_INFO_COMPRESSED_ZLIB -d WERROR
           make O=out ARCH=arm64 LLVM=1 olddefconfig
 
