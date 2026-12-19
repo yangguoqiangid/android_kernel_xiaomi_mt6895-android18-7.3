@@ -49,15 +49,15 @@ jobs:
               arch/arm64/configs/vendor/xaga.config \
               arch/arm64/configs/vendor/xaga-vendor.config \
               arch/arm64/configs/vendor/xaga-7.3.config
-          make O=out ARCH=arm64 LLVM=1 xaga_gki_defconfig
+          make ARCH=arm64 LLVM=1 xaga_gki_defconfig
           rm -f arch/arm64/configs/xaga_gki_defconfig
-          scripts/config --file out/.config -d DEBUG_INFO_COMPRESSED_ZSTD -e DEBUG_INFO_COMPRESSED_ZLIB
-          make O=out ARCH=arm64 LLVM=1 olddefconfig
+          scripts/config --file .config -d DEBUG_INFO_COMPRESSED_ZSTD -e DEBUG_INFO_COMPRESSED_ZLIB
+          make ARCH=arm64 LLVM=1 olddefconfig
 
       - name: Build kernel
         run: |
           export PATH="$HOME/clang/bin:$PATH"
-          make O=out ARCH=arm64 LLVM=1 -j"$(nproc)" \
+          make ARCH=arm64 LLVM=1 -j"$(nproc)" \
             Image.gz \
             vendor/mediatek/mt6895.dtb \
             vendor/mediatek/xaga.dtbo \
@@ -66,13 +66,13 @@ jobs:
       - name: Collect artifacts
         run: |
           mkdir -p artifacts
-          cp -v out/arch/arm64/boot/Image.gz artifacts/ || true
-          find out -name '*.dtb' -exec cp -v {} artifacts/ \; 2>/dev/null || true
-          find out -name '*.dtbo' -exec cp -v {} artifacts/ \; 2>/dev/null || true
-          cp -v out/System.map artifacts/ || true
-          cp -v out/vmlinux artifacts/ || true
-          if find out -name '*.ko' | grep -q .; then
-            find out -name '*.ko' | tar -czf artifacts/modules.tar.gz -T -
+          cp -v arch/arm64/boot/Image.gz artifacts/ || true
+          find arch/arm64/boot/dts -name '*.dtb' -exec cp -v {} artifacts/ \; 2>/dev/null || true
+          find arch/arm64/boot/dts -name '*.dtbo' -exec cp -v {} artifacts/ \; 2>/dev/null || true
+          cp -v System.map artifacts/ || true
+          cp -v vmlinux artifacts/ || true
+          if find . -name '*.ko' | grep -q .; then
+            find . -name '*.ko' | tar -czf artifacts/modules.tar.gz -T -
           fi
           ls -laR artifacts
 
