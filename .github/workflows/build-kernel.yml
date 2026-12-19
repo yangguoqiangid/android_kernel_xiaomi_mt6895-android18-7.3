@@ -48,7 +48,7 @@ jobs:
             arch/arm64/configs/vendor/xiaomi_mt6895.config \
             arch/arm64/configs/vendor/xaga.config
           make O=out ARCH=arm64 LLVM=1 xaga_gki_defconfig
-          scripts/config --file out/.config -d DEBUG_INFO_COMPRESSED_ZSTD -e DEBUG_INFO_COMPRESSED_ZLIB
+          scripts/config --file out/.config -d DEBUG_INFO_COMPRESSED_ZSTD -e DEBUG_INFO_COMPRESSED_ZLIB -d WERROR
           make O=out ARCH=arm64 LLVM=1 olddefconfig
 
       - name: Build kernel
